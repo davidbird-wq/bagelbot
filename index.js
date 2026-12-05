@@ -3,7 +3,7 @@ const http = require('http')
 
 const USERNAME = process.env.MC_USERNAME
 const PASSWORD = process.env.MC_PASSWORD
-const HOST = process.env.MC_HOST || 'bagelsmp.com'
+const HOST = process.env.MC_HOST || 'wss://top.bagelsmp.com'
 const PORT = parseInt(process.env.MC_PORT || '25565')
 const TARGET_PLAYER = '_pizzatinker'
 const WEB_PORT = process.env.PORT || 3000   // Render sets PORT automatically
