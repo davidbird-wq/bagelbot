@@ -1,16 +1,27 @@
 const mineflayer = require('mineflayer')
+const http = require('http')
 
 const USERNAME = process.env.MC_USERNAME
 const PASSWORD = process.env.MC_PASSWORD
 const HOST = process.env.MC_HOST || 'bagelsmp.com'
 const PORT = parseInt(process.env.MC_PORT || '25565')
-const TARGET_PLAYER = '_pizzatinker'   // the player we tphere and wait for "go"
+const TARGET_PLAYER = '_pizzatinker'
+const WEB_PORT = process.env.PORT || 3000   // Render sets PORT automatically
 
 if (!USERNAME || !PASSWORD) {
   console.error('Missing MC_USERNAME or MC_PASSWORD')
   process.exit(1)
 }
 
+// ========== Keep-alive HTTP server (needed for free Render Web Service) ==========
+http.createServer((req, res) => {
+  res.writeHead(200, { 'Content-Type': 'text/plain' })
+  res.end('BagelSMP bot is running\n')
+}).listen(WEB_PORT, () => {
+  console.log(`[+] Keep-alive server listening on port ${WEB_PORT}`)
+})
+
+// ========== Bot ==========
 let isMining = false
 let miningInterval = null
 
@@ -30,26 +41,22 @@ function createBot() {
   bot.on('spawn', () => {
     console.log('[+] Spawned')
 
-    // Login first
     setTimeout(() => {
       bot.chat(`/login ${PASSWORD}`)
       console.log('[+] /login sent')
     }, 1200)
 
-    // Then tphere the target player
     setTimeout(() => {
       bot.chat(`/tphere ${TARGET_PLAYER}`)
       console.log(`[+] /tphere ${TARGET_PLAYER} sent`)
     }, 2800)
   })
 
-  // Listen for chat
   bot.on('chat', (username, message) => {
     if (username === bot.username) return
 
     const msg = message.toLowerCase().trim()
 
-    // Only react to the target player saying "go"
     if (username.toLowerCase() === TARGET_PLAYER.toLowerCase() && msg === 'go') {
       if (isMining) {
         bot.chat('Already mining!')
@@ -59,14 +66,12 @@ function createBot() {
       startMining(bot)
     }
 
-    // Stop command (anyone can stop, or specifically the target)
     if (msg === 'stop' || msg === 'stop dig') {
       stopMining(bot)
       bot.chat('Stopped mining.')
     }
   })
 
-  // Also catch system /login prompts
   bot.on('messagestr', (msg) => {
     const lower = msg.toLowerCase()
     if (lower.includes('/login') || lower.includes('please login') || lower.includes('type /login')) {
@@ -88,7 +93,7 @@ function createBot() {
     setTimeout(createBot, 10000)
   })
 
-  // Simple anti-AFK jump
+  // Anti-AFK jump when not mining
   setInterval(() => {
     if (bot.entity && !isMining) {
       bot.setControlState('jump', true)
@@ -109,7 +114,6 @@ function equipBestTool(bot) {
 
   if (tools.length === 0) return
 
-  // Prefer diamond > iron > stone > wooden, pickaxe preferred
   const priority = ['netherite', 'diamond', 'iron', 'stone', 'golden', 'wooden']
   tools.sort((a, b) => {
     const aScore = priority.findIndex(p => a.name.includes(p)) * 10 + (a.name.includes('pickaxe') ? 0 : 5)
@@ -135,18 +139,15 @@ async function mineOneStep(bot) {
 
   equipBestTool(bot)
 
-  // Get the direction the bot is facing
   const yaw = bot.entity.yaw
   const dirX = Math.round(-Math.sin(yaw))
   const dirZ = Math.round(Math.cos(yaw))
 
   const pos = bot.entity.position.floored()
 
-  // Blocks to dig: head level and feet level in front
   const headBlock = bot.blockAt(pos.offset(dirX, 1, dirZ))
   const feetBlock = bot.blockAt(pos.offset(dirX, 0, dirZ))
 
-  // Dig head first, then feet
   if (headBlock && headBlock.name !== 'air' && headBlock.name !== 'cave_air') {
     await digBlock(bot, headBlock)
   }
@@ -154,9 +155,8 @@ async function mineOneStep(bot) {
     await digBlock(bot, feetBlock)
   }
 
-  // Move forward a bit
   bot.setControlState('forward', true)
-  await bot.waitForTicks(8)          // ~0.4 seconds
+  await bot.waitForTicks(8)
   bot.setControlState('forward', false)
   await bot.waitForTicks(2)
 }
@@ -166,7 +166,6 @@ function startMining(bot) {
   isMining = true
   console.log('[+] Mining started')
 
-  // Make sure we face roughly the same direction we start in
   miningInterval = setInterval(async () => {
     if (!isMining) return
     try {
@@ -174,7 +173,7 @@ function startMining(bot) {
     } catch (err) {
       console.log('Mining step error:', err.message)
     }
-  }, 600) // every 0.6s
+  }, 600)
 }
 
 function stopMining(bot) {
