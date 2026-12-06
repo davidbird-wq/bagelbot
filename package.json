@@ -1,14 +1,15 @@
 {
-  "name": "bagelsmp-bot",
+  "name": "eagler-miner-bot",
   "version": "1.0.0",
-  "main": "index.js",
+  "description": "Mineflayer straight-line mining and AFK bot for Eaglercraft WebSocket servers",
+  "main": "bot.js",
   "scripts": {
-    "start": "node index.js"
+    "start": "node bot.js"
   },
   "dependencies": {
-    "mineflayer": "^4.29.0"
-  },
-  "engines": {
-    "node": ">=18"
+    "mineflayer": "^4.20.1",
+    "mineflayer-tool": "^1.2.1",
+    "vec3": "^0.1.10",
+    "ws": "^8.18.0"
   }
 }
